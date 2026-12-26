@@ -80,6 +80,7 @@ class CodeForgeController implements DeltaTextInputClient {
   bool _bufferDirty = false, bufferNeedsRepaint = false, selectionOnly = false;
   bool _imeProjectionDirty = true, _imeSelectionNeedsResync = false;
   bool deleteFoldRangeOnDeletingFirstLine = false;
+  bool autoCloseBrackets = true;
   bool _lspReady = false, _isTyping = false, _isDisposed = false;
   bool _usesCclsSemanticHighlight = false, _suppressLspFallbackSync = false;
   bool _cclsForcedRefreshAttempted = false;
@@ -5330,14 +5331,15 @@ class CodeForgeController implements DeltaTextInputClient {
     String actualInsertedText = insertedText;
     TextSelection actualSelection = newSelection;
 
-    if (insertedText.length == 1) {
+    if (autoCloseBrackets && insertedText.length == 1) {
       final char = insertedText[0];
       const pairs = {'(': ')', '{': '}', '[': ']'};
       final openers = pairs.keys.toSet();
       final closers = pairs.values.toSet();
 
       if (char == "'" || char == '"') {
-        if (offset < _rope.length &&
+        if (offset > 0 &&
+            offset < _rope.length &&
             _rope.substring(offset - 1, offset + 1) == '$char$char') {
           _selection = TextSelection.collapsed(offset: offset + 1);
           notifyListeners();

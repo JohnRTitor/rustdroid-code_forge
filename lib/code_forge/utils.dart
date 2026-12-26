@@ -549,6 +549,10 @@ class CodeForgeFeatures {
   /// Defauts to false.
   final bool deleteFoldRangeOnDeletingFirstLine;
 
+  /// Whether opening brackets and quotes auto-insert matching closers and skip
+  /// existing closing brackets when typed. Defaults to `true`.
+  final bool autoCloseBrackets;
+
   const CodeForgeFeatures({
     this.readOnly = false,
     this.autoFocus = false,
@@ -563,5 +567,6 @@ class CodeForgeFeatures {
     this.enableGutter = true,
     this.enableGutterDivider = false,
     this.deleteFoldRangeOnDeletingFirstLine = false,
+    this.autoCloseBrackets = true,
   });
 }

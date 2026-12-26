@@ -530,6 +530,12 @@ class _CodeForgeState extends State<CodeForge> with TickerProviderStateMixin {
       _controller.useSpaceAsTab = widget.codeForgeFeatures.useSpaceAsTab;
     }
 
+    if (widget.codeForgeFeatures.autoCloseBrackets !=
+        _controller.autoCloseBrackets) {
+      _controller.autoCloseBrackets =
+          widget.codeForgeFeatures.autoCloseBrackets;
+    }
+
     _scrollbarDecoration =
         widget.scrollbarDecoration ??
         ScrollbarDecoration(
@@ -1352,6 +1358,7 @@ class _CodeForgeState extends State<CodeForge> with TickerProviderStateMixin {
     final newTabSize =
         widget.tabSize ?? (widget.codeForgeFeatures.useSpaceAsTab ? 2 : 1);
     _controller.useSpaceAsTab = widget.codeForgeFeatures.useSpaceAsTab;
+    _controller.autoCloseBrackets = widget.codeForgeFeatures.autoCloseBrackets;
     _controller.tabSize = newTabSize;
 
     if (widget.language != oldWidget.language) {
