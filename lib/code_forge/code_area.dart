@@ -245,6 +245,11 @@ class CodeForge extends StatefulWidget {
   )?
   finderBuilder;
 
+  /// Optional callback fired after a non-drag tap resolves to a 0-based
+  /// `(line, column)` and local pointer position inside the editor.
+  final void Function(int line, int column, Offset localPosition)?
+  onTapPosition;
+
   final int _tabSize;
 
   /// Creates a [CodeForge] code editor widget.
@@ -278,6 +283,7 @@ class CodeForge extends StatefulWidget {
     this.extraLanguages = const [],
     this.finderBuilder,
     this.findController,
+    this.onTapPosition,
   }) : _tabSize = tabSize ?? (codeForgeFeatures.useSpaceAsTab ? 2 : 1);
 
   /// Use [CodeForge] as a powerful alternative to the default[TextField], without any IDE features.
@@ -317,6 +323,7 @@ class CodeForge extends StatefulWidget {
     this.extraLanguages = const [],
     this.finderBuilder,
     this.findController,
+    this.onTapPosition,
   }) : _tabSize = tabSize ?? (codeForgeFeatures.useSpaceAsTab ? 2 : 1);
 
   @override
@@ -4142,6 +4149,8 @@ class _CodeForgeState extends State<CodeForge> with TickerProviderStateMixin {
                                                 filePath: _filePath ?? _fileUri,
                                                 textDirection:
                                                     widget.textDirection,
+                                                onTapPosition:
+                                                    widget.onTapPosition,
                                                 onHoverSetByTap: () {
                                                   _hoverSetByTap = true;
                                                 },
@@ -5044,6 +5053,8 @@ class _CodeField extends LeafRenderObjectWidget {
   final String? filePath;
   final MatchedWordStyle? matchedWordStyle;
   final VoidCallback? onHoverSetByTap;
+  final void Function(int line, int column, Offset localPosition)?
+  onTapPosition;
   final TextDirection textDirection;
   final GutterBuilder? gutterBuilder;
 
@@ -5099,6 +5110,7 @@ class _CodeField extends LeafRenderObjectWidget {
     this.ghostTextStyle,
     this.matchedWordStyle,
     this.onHoverSetByTap,
+    this.onTapPosition,
   });
 
   @override
@@ -5151,6 +5163,7 @@ class _CodeField extends LeafRenderObjectWidget {
       ghostTextStyle: ghostTextStyle,
       filePath: filePath,
       onHoverSetByTap: onHoverSetByTap,
+      onTapPosition: onTapPosition,
       textDirection: textDirection,
     );
   }
@@ -5186,7 +5199,8 @@ class _CodeField extends LeafRenderObjectWidget {
       ..selectionStyle = selectionStyle
       ..diagnosticStyle = diagnosticStyle
       ..ghostTextStyle = ghostTextStyle
-      ..textDirection = textDirection;
+      ..textDirection = textDirection
+      ..onTapPosition = onTapPosition;
   }
 }
 
@@ -5211,6 +5225,7 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
   final BuildContext context;
   final LspConfig? lspConfig;
   final VoidCallback? onHoverSetByTap;
+  void Function(int line, int column, Offset localPosition)? onTapPosition;
   final Map<int, double> _lineWidthCache = {};
   final Map<int, String> _lineTextCache = {};
   final Map<int, Rect> _actionBulbRects = {};
@@ -5715,6 +5730,7 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
     this.filePath,
     this.matchedWordStyle,
     this.onHoverSetByTap,
+    this.onTapPosition,
     EdgeInsets? innerPadding,
     this._textStyle,
     this._ghostTextStyle,
@@ -12948,12 +12964,26 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
       _cachedSelectionMagnifierEndLine = null;
 
       final wasDragging = _isDragging;
+      final wasSelectionActive = _selectionActive;
       _isDragging = false;
       _gutterPointerDown = false;
       _gutterFoldToggled = false;
       _selectionActive = selectionActiveNotifier.value = false;
 
       markNeedsPaint();
+
+      if (event is PointerUpEvent &&
+          !wasGutterPointer &&
+          !wasDragging &&
+          !wasSelectionActive &&
+          onTapPosition != null) {
+        final lineChar = _offsetToLineChar(textOffset);
+        onTapPosition!(
+          lineChar['line'] ?? 0,
+          lineChar['character'] ?? 0,
+          localPosition,
+        );
+      }
 
       if (readOnly) return;
       if (!wasDragging && (!wasGutterPointer || wasGutterTap)) {
