@@ -2355,6 +2355,30 @@ class CodeForgeController implements DeltaTextInputClient {
     notifyListeners();
   }
 
+  /// Loads [newText] and positions the caret at offset `0` (avoiding
+  /// [text]'s jump to EOF).
+  void loadDocument(String newText) {
+    _rope = Rope(newText);
+    _currentVersion++;
+    _selection = const TextSelection.collapsed(offset: 0);
+    _lastSentSelection = _selection;
+    _imeProjectionDirty = true;
+    dirtyRegion = TextRange(start: 0, end: newText.length);
+    _isTyping = false;
+    _scheduleLspFullSync(newText);
+    notifyListeners();
+  }
+
+  bool _shouldPromoteToFullSelectAll({
+    required TextSelection selection,
+    required String projectedText,
+  }) {
+    if (!selection.isValid || selection.isCollapsed) return false;
+    final projLen = projectedText.length;
+    if (projLen == 0 || projLen >= _rope.length) return false;
+    return selection.start == 0 && selection.end == projLen;
+  }
+
   /// Sets the current text selection.
   ///
   /// Setting this property will update the selection and notify listeners.
@@ -2600,6 +2624,21 @@ class CodeForgeController implements DeltaTextInputClient {
     final wasComposingAtStart = isComposingActive;
 
     _ensureImeProjection();
+
+    final projectedText = currentTextEditingValue?.text;
+    if (projectedText != null &&
+        projectedText.isNotEmpty &&
+        textEditingDeltas.any(
+          (d) =>
+              d is TextEditingDeltaNonTextUpdate &&
+              _shouldPromoteToFullSelectAll(
+                selection: d.selection,
+                projectedText: projectedText,
+              ),
+        )) {
+      selectAll();
+      return;
+    }
     bool typingDetected = false;
 
     _suppressImeSync = true;
@@ -3894,6 +3933,17 @@ class CodeForgeController implements DeltaTextInputClient {
 
     _suppressImeSync = true;
     _ensureImeProjection();
+    final projectedText = currentTextEditingValue?.text;
+    if (projectedText != null &&
+        value.text == projectedText &&
+        _shouldPromoteToFullSelectAll(
+          selection: value.selection,
+          projectedText: projectedText,
+        )) {
+      _suppressImeSync = false;
+      selectAll();
+      return;
+    }
     _beginImeCompositionUndoGroup(
       value.composing.isValid && !value.composing.isCollapsed,
     );
