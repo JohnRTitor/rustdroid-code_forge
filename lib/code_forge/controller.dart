@@ -1231,6 +1231,8 @@ class CodeForgeController implements DeltaTextInputClient {
 
   String _extractSuggestionText(dynamic suggestion) {
     if (suggestion is LspCompletion) {
+      final dynamic insertText = suggestion.completionItem['insertText'];
+      if (insertText is String && insertText.isNotEmpty) return insertText;
       return suggestion.label;
     }
     if (suggestion is Map) {
