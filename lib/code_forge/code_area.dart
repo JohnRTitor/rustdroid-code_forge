@@ -4099,6 +4099,9 @@ class _CodeForgeState extends State<CodeForge> with TickerProviderStateMixin {
                                                     _gutterStyle,
                                                 selectionStyle:
                                                     _effectiveSelectionStyle,
+                                                diagnosticStyle: widget
+                                                    .codeForgeStyling
+                                                    .diagnosticStyle,
                                                 bracketPairStyle:
                                                     _bracketPairStyle,
                                                 diagnosticsNotifier:
@@ -5025,6 +5028,7 @@ class _CodeField extends LeafRenderObjectWidget {
   final int bgOpacity;
   final GutterStyle gutterStyle;
   final CodeSelectionStyle selectionStyle;
+  final DiagnosticStyle? diagnosticStyle;
   final BracketPairStyle bracketPairStyle;
   final ValueNotifier<List<LspErrors>> diagnosticsNotifier;
   final ValueNotifier<bool> selectionActiveNotifier, isHoveringPopup;
@@ -5066,6 +5070,7 @@ class _CodeField extends LeafRenderObjectWidget {
     required this.gutterStyle,
     required this.gutterBuilder,
     required this.selectionStyle,
+    this.diagnosticStyle,
     required this.bracketPairStyle,
     required this.diagnosticsNotifier,
     required this.isMobile,
@@ -5127,6 +5132,7 @@ class _CodeField extends LeafRenderObjectWidget {
       gutterStyle: gutterStyle,
       gutterBuilder: gutterBuilder,
       selectionStyle: selectionStyle,
+      diagnosticStyle: diagnosticStyle,
       diagnosticsNotifier: diagnosticsNotifier,
       isMobile: isMobile,
       selectionActiveNotifier: selectionActiveNotifier,
@@ -5178,6 +5184,7 @@ class _CodeField extends LeafRenderObjectWidget {
       ..enableGutterDivider = enableGutterDivider
       ..gutterStyle = gutterStyle
       ..selectionStyle = selectionStyle
+      ..diagnosticStyle = diagnosticStyle
       ..ghostTextStyle = ghostTextStyle
       ..textDirection = textDirection;
   }
@@ -5251,6 +5258,7 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
   TextStyle? _textStyle;
   GutterStyle _gutterStyle;
   CodeSelectionStyle _selectionStyle;
+  DiagnosticStyle? _diagnosticStyle;
   List<LspErrors> _diagnostics = [];
   int _cachedCaretOffset = -1, _cachedCaretLine = 0, _cachedCaretLineStart = 0;
   Rect? _lastImeCaretRect, _lastImeComposingRect;
@@ -5700,6 +5708,7 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
     required GutterStyle gutterStyle,
     required this.gutterBuilder,
     required this._selectionStyle,
+    DiagnosticStyle? diagnosticStyle,
     required this.diagnosticsNotifier,
     this.languageId,
     this.lspConfig,
@@ -5712,6 +5721,7 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
     this._textDirection = TextDirection.ltr,
   }) : _enableFolding = enableFolding,
        _gutterStyle = gutterStyle,
+       _diagnosticStyle = diagnosticStyle,
        _lineWrap = lineWrap,
        _innerPadding = innerPadding,
        _matchHighlightStyle = matchedWordStyle {
@@ -6168,6 +6178,12 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
     if (identical(style, _selectionStyle)) return;
     _selectionStyle = style;
     _caretPainter.color = style.cursorColor ?? _editorTheme['root']!.color!;
+    markNeedsPaint();
+  }
+
+  set diagnosticStyle(DiagnosticStyle? style) {
+    if (identical(style, _diagnosticStyle)) return;
+    _diagnosticStyle = style;
     markNeedsPaint();
   }
 
@@ -8706,6 +8722,14 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
       hasActiveFolds,
     );
 
+    _drawActiveLineBackground(
+      canvas,
+      offset,
+      firstVisibleLine,
+      lastVisibleLine,
+      hasActiveFolds,
+    );
+
     _drawLineDecorations(
       canvas,
       offset,
@@ -10186,28 +10210,29 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
 
       if (endLine < firstVisibleLine || startLine > lastVisibleLine) continue;
 
+      final diagStyle = _diagnosticStyle;
       final Color underlineColor;
       switch (diagnostic.severity) {
         case 1:
-          underlineColor = Colors.red;
+          underlineColor = diagStyle?.errorColor ?? Colors.red;
           break;
         case 2:
-          underlineColor = Colors.yellow.shade700;
+          underlineColor = diagStyle?.warningColor ?? Colors.yellow.shade700;
           break;
         case 3:
-          underlineColor = Colors.blue;
+          underlineColor = diagStyle?.infoColor ?? Colors.blue;
           break;
         case 4:
-          underlineColor = Colors.grey;
+          underlineColor = diagStyle?.hintColor ?? Colors.grey;
           break;
         default:
-          underlineColor = Colors.red;
+          underlineColor = diagStyle?.errorColor ?? Colors.red;
       }
 
       final paint = Paint()
         ..color = underlineColor
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5;
+        ..strokeWidth = diagStyle?.strokeWidth ?? 1.5;
 
       for (int lineIndex = startLine; lineIndex <= endLine; lineIndex++) {
         if (lineIndex < firstVisibleLine || lineIndex > lastVisibleLine) {
@@ -10223,7 +10248,38 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
           _lineTextCache[lineIndex] = lineText;
         }
 
-        if (lineText.isEmpty) continue;
+        final lineY = _getLineYOffset(lineIndex, hasActiveFolds);
+
+        if (lineText.isEmpty || startChar >= lineText.length) {
+          final para = _paragraphCache[lineIndex] ??
+              _buildHighlightedParagraph(
+                lineIndex,
+                lineText,
+                width: lineWrap ? _wrapWidth : null,
+              );
+          final eolX = lineText.isEmpty ? 0.0 : para.longestLine;
+          final screenX = isRTL
+              ? offset.dx +
+                    size.width -
+                    _gutterWidth -
+                    (innerPadding?.right ?? 0) -
+                    eolX -
+                    8.0 +
+                    (lineWrap ? 0 : _effectiveHScroll)
+              : offset.dx +
+                    _gutterWidth +
+                    (innerPadding?.left ?? 0) +
+                    eolX -
+                    (lineWrap ? 0 : _effectiveHScroll);
+          final screenY =
+              offset.dy +
+              (innerPadding?.top ?? 0) +
+              lineY +
+              _lineHeight -
+              vscrollController.offset;
+          _drawSquigglyLine(canvas, screenX, screenY, 8.0, paint);
+          continue;
+        }
 
         ui.Paragraph para;
         if (_paragraphCache.containsKey(lineIndex)) {
@@ -10245,6 +10301,28 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
             .clamp(0, lineText.length);
 
         if (lineStartChar >= lineText.length) {
+          final eolX = para.longestLine;
+          final lineY = _getLineYOffset(lineIndex, hasActiveFolds);
+          final screenX = isRTL
+              ? offset.dx +
+                    size.width -
+                    _gutterWidth -
+                    (innerPadding?.right ?? 0) -
+                    eolX -
+                    8.0 +
+                    (lineWrap ? 0 : _effectiveHScroll)
+              : offset.dx +
+                    _gutterWidth +
+                    (innerPadding?.left ?? 0) +
+                    eolX -
+                    (lineWrap ? 0 : _effectiveHScroll);
+          final screenY =
+              offset.dy +
+              (innerPadding?.top ?? 0) +
+              lineY +
+              _lineHeight -
+              vscrollController.offset;
+          _drawSquigglyLine(canvas, screenX, screenY, 8.0, paint);
           continue;
         }
 
@@ -11371,6 +11449,36 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
         currentY += lineHeight;
       }
     }
+  }
+
+  void _drawActiveLineBackground(
+    Canvas canvas,
+    Offset offset,
+    int firstVisibleLine,
+    int lastVisibleLine,
+    bool hasActiveFolds,
+  ) {
+    final bgColor = _selectionStyle.activeLineHighlightColor;
+    if (bgColor == null || !controller.selection.isValid) return;
+    if (!controller.selection.isCollapsed) return;
+
+    final activeLine = controller.getLineAtOffset(
+      controller.selection.extentOffset.clamp(0, controller.length),
+    );
+    if (activeLine < firstVisibleLine || activeLine > lastVisibleLine) return;
+    if (hasActiveFolds && _isLineFolded(activeLine)) return;
+
+    final lineY = _getLineYOffset(activeLine, hasActiveFolds);
+    final lineHeight = lineWrap ? _getWrappedLineHeight(activeLine) : _lineHeight;
+    final top =
+        offset.dy + (innerPadding?.top ?? 0) + lineY - vscrollController.offset;
+    final left = offset.dx + (isRTL ? 0 : _gutterWidth);
+    final width = (size.width - _gutterWidth).clamp(0.0, size.width);
+
+    canvas.drawRect(
+      Rect.fromLTWH(left, top, width, lineHeight),
+      Paint()..color = bgColor,
+    );
   }
 
   void _drawLineHighlight(

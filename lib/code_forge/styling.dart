@@ -57,6 +57,9 @@ class CodeForgeStyling {
   /// The styling applied to the pair of brackets when selected.
   final BracketPairStyle? bracketPairStyle;
 
+  /// Styling options for diagnostic squiggly underlines.
+  final DiagnosticStyle? diagnosticStyle;
+
   const CodeForgeStyling({
     this.textStyle,
     this.minimapStyle,
@@ -67,6 +70,34 @@ class CodeForgeStyling {
     this.hoverDetailsStyle,
     this.matchedWordStyle,
     this.bracketPairStyle,
+    this.diagnosticStyle,
+  });
+}
+
+/// Styling options for diagnostic squiggly underlines rendered under LSP errors,
+/// warnings, informational messages, and hints.
+class DiagnosticStyle {
+  /// Color used for severity 1 (error). Defaults to `Colors.red`.
+  final Color errorColor;
+
+  /// Color used for severity 2 (warning). Defaults to `Colors.yellow.shade700`.
+  final Color warningColor;
+
+  /// Color used for severity 3 (information). Defaults to `Colors.blue`.
+  final Color infoColor;
+
+  /// Color used for severity 4 (hint). Defaults to `Colors.grey`.
+  final Color hintColor;
+
+  /// Stroke width of the squiggly underline. Defaults to `1.5`.
+  final double strokeWidth;
+
+  const DiagnosticStyle({
+    this.errorColor = Colors.red,
+    this.warningColor = const Color(0xFFFBC02D),
+    this.infoColor = Colors.blue,
+    this.hintColor = Colors.grey,
+    this.strokeWidth = 1.5,
   });
 }
 
