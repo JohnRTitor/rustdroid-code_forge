@@ -5168,6 +5168,7 @@ class _CodeField extends LeafRenderObjectWidget {
       ..lineWrap = lineWrap
       ..enableFolding = enableFolding
       ..enableGuideLines = enableGuideLines
+      ..enableBracketMatching = enableBracketMatching
       ..enableGutter = enableGutter
       ..enableGutterDivider = enableGutterDivider
       ..gutterStyle = gutterStyle
@@ -6129,6 +6130,13 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
   set enableGuideLines(bool value) {
     if (_enableGuideLines == value) return;
     _enableGuideLines = value;
+    markNeedsPaint();
+  }
+
+  set enableBracketMatching(bool value) {
+    if (_enableBracketMatching == value) return;
+    _enableBracketMatching = value;
+    _bracketCache.clear();
     markNeedsPaint();
   }
 
