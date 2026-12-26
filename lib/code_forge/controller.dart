@@ -1574,6 +1574,14 @@ class CodeForgeController implements DeltaTextInputClient {
   }
 
   /// Clears all document highlights.
+  /// Replaces the current LSP document occurrence highlights and triggers a
+  /// repaint.
+  void setDocumentHighlights(List<DocumentHighlight> highlights) {
+    _documentHighlights = List<DocumentHighlight>.from(highlights);
+    documentHighlightsChanged = true;
+    notifyListeners();
+  }
+
   void clearDocumentHighlights() {
     _documentHighlights = [];
     documentHighlightsChanged = true;

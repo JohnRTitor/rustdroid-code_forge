@@ -10743,9 +10743,9 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
     if (highlights.isEmpty) return;
 
     final highlightPaint = Paint()
-      ..color = (editorTheme['root']?.color ?? Colors.white).withValues(
-        alpha: 0.2,
-      )
+      ..color =
+          _selectionStyle.documentHighlightColor ??
+          (editorTheme['root']?.color ?? Colors.white).withValues(alpha: 0.2)
       ..style = PaintingStyle.fill;
 
     for (final highlight in highlights) {
