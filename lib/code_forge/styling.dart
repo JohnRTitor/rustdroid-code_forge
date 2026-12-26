@@ -391,10 +391,34 @@ class CodeSelectionStyle {
   /// The color of the cursor bubble that appears when selecting text.
   final Color cursorBubbleColor;
 
+  /// The width of the caret in logical pixels. Defaults to `1.5`.
+  final double cursorWidth;
+
+  /// Whether the caret blinks while the editor is focused and editable.
+  /// Defaults to `true`.
+  final bool cursorBlinkEnabled;
+
+  /// Full blink cycle duration (visible for half, hidden for half).
+  /// Defaults to 2 seconds (1 second on, 1 second off).
+  final Duration cursorBlinkInterval;
+
+  /// Optional subtle background band drawn behind the active caret line when
+  /// the selection is collapsed.
+  final Color? activeLineHighlightColor;
+
+  /// Optional color used to tint LSP document occurrence highlights.
+  /// Defaults to the editor text color at 20% opacity when null.
+  final Color? documentHighlightColor;
+
   CodeSelectionStyle({
     this.cursorColor,
     this.selectionColor = const Color(0x6E2195F3),
     this.cursorBubbleColor = Colors.blue,
+    this.cursorWidth = 1.5,
+    this.cursorBlinkEnabled = true,
+    this.cursorBlinkInterval = const Duration(seconds: 2),
+    this.activeLineHighlightColor,
+    this.documentHighlightColor,
   });
 }
 

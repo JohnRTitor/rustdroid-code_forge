@@ -328,6 +328,7 @@ class _CodeForgeState extends State<CodeForge> with TickerProviderStateMixin {
   late final CodeForgeController _controller;
   late final FocusNode _focusNode;
   late final AnimationController _caretBlinkController;
+  Timer? _caretBlinkTimer;
   late final AnimationController _lineHighlightController;
   late final CodeSelectionStyle _selectionStyle;
   late final GutterStyle _gutterStyle;
@@ -644,8 +645,10 @@ class _CodeForgeState extends State<CodeForge> with TickerProviderStateMixin {
 
     _caretBlinkController = AnimationController(
       vsync: this,
+      value: 1.0,
       duration: const Duration(milliseconds: 500),
-    )..repeat(reverse: true);
+    );
+    _syncCursorBlink();
 
     _lineHighlightController = AnimationController(
       vsync: this,
@@ -894,6 +897,7 @@ class _CodeForgeState extends State<CodeForge> with TickerProviderStateMixin {
   }
 
   void _onFocusChanged() {
+    _syncCursorBlink();
     if (_focusNode.hasFocus && !_readOnly) {
       if (_connection == null || !_connection!.attached) {
         _connection = _attachImeConnection();
@@ -1309,13 +1313,37 @@ class _CodeForgeState extends State<CodeForge> with TickerProviderStateMixin {
     }
   }
 
-  void _resetCursorBlink() {
-    if (!mounted) return;
+  CodeSelectionStyle get _effectiveSelectionStyle =>
+      widget.codeForgeStyling.selectionStyle ?? _selectionStyle;
+
+  void _syncCursorBlink() {
+    _caretBlinkTimer?.cancel();
+    _caretBlinkTimer = null;
+    if (!mounted || !_focusNode.hasFocus || _readOnly) {
+      if (_caretBlinkController.value != 0.0) {
+        _caretBlinkController.value = 0.0;
+      }
+      return;
+    }
     _caretBlinkController.value = 1.0;
-    _caretBlinkController
-      ..stop()
-      ..repeat(reverse: true);
+    final style = _effectiveSelectionStyle;
+    if (!style.cursorBlinkEnabled) return;
+    final halfMs = (style.cursorBlinkInterval.inMilliseconds ~/ 2).clamp(
+      100,
+      60000,
+    );
+    _caretBlinkTimer = Timer.periodic(Duration(milliseconds: halfMs), (_) {
+      if (!mounted || !_focusNode.hasFocus || _readOnly) {
+        _caretBlinkTimer?.cancel();
+        _caretBlinkTimer = null;
+        return;
+      }
+      _caretBlinkController.value =
+          _caretBlinkController.value > 0.5 ? 0.0 : 1.0;
+    });
   }
+
+  void _resetCursorBlink() => _syncCursorBlink();
 
   @override
   void didUpdateWidget(covariant CodeForge oldWidget) {
@@ -1335,6 +1363,13 @@ class _CodeForgeState extends State<CodeForge> with TickerProviderStateMixin {
     if (widget.codeForgeFeatures.readOnly !=
         oldWidget.codeForgeFeatures.readOnly) {
       _readOnly = widget.codeForgeFeatures.readOnly;
+      _syncCursorBlink();
+    }
+    final oldSel = oldWidget.codeForgeStyling.selectionStyle;
+    final newSel = widget.codeForgeStyling.selectionStyle;
+    if (oldSel?.cursorBlinkEnabled != newSel?.cursorBlinkEnabled ||
+        oldSel?.cursorBlinkInterval != newSel?.cursorBlinkInterval) {
+      _syncCursorBlink();
     }
   }
 
@@ -1358,6 +1393,8 @@ class _CodeForgeState extends State<CodeForge> with TickerProviderStateMixin {
     // _hoverNotifier.removeListener(_syncHoverPortal);
     _connection?.close();
     _lspResponsesSubscription?.cancel();
+    _caretBlinkTimer?.cancel();
+    _caretBlinkTimer = null;
     _caretBlinkController.dispose();
     _lineHighlightController.dispose();
     _hoverNotifier.dispose();
@@ -4050,8 +4087,13 @@ class _CodeForgeState extends State<CodeForge> with TickerProviderStateMixin {
                                                 enableGutterDivider: widget
                                                     .codeForgeFeatures
                                                     .enableGutterDivider,
-                                                gutterStyle: _gutterStyle,
-                                                selectionStyle: _selectionStyle,
+                                                gutterStyle:
+                                                    widget
+                                                        .codeForgeStyling
+                                                        .gutterStyle ??
+                                                    _gutterStyle,
+                                                selectionStyle:
+                                                    _effectiveSelectionStyle,
                                                 bracketPairStyle:
                                                     _bracketPairStyle,
                                                 diagnosticsNotifier:
@@ -8160,7 +8202,12 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
 
     if (focusNode.hasFocus && caretBlinkController.value > 0.5) {
       canvas.drawRect(
-        Rect.fromLTWH(screenX + caretDx, screenY, 1.5, _lineHeight),
+        Rect.fromLTWH(
+          screenX + caretDx,
+          screenY,
+          _selectionStyle.cursorWidth,
+          _lineHeight,
+        ),
         _caretPainter,
       );
     }
@@ -8950,7 +8997,12 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
           vscrollController.offset;
 
       canvas.drawRect(
-        Rect.fromLTWH(caretScreenX, caretScreenY, 1.5, caretInfo.height),
+        Rect.fromLTWH(
+          caretScreenX,
+          caretScreenY,
+          _selectionStyle.cursorWidth,
+          caretInfo.height,
+        ),
         _caretPainter,
       );
 
@@ -8970,7 +9022,7 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
               info.offset.dy -
               vscrollController.offset;
           canvas.drawRect(
-            Rect.fromLTWH(cx, cy, 1.5, info.height),
+            Rect.fromLTWH(cx, cy, _selectionStyle.cursorWidth, info.height),
             _caretPainter,
           );
         }
