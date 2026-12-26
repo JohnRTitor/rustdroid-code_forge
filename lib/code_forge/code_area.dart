@@ -10367,8 +10367,6 @@ class _CodeFieldRenderer extends RenderBox implements MouseTrackerAnnotation {
 
         if (boxes.isEmpty) continue;
 
-        final lineY = _getLineYOffset(lineIndex, hasActiveFolds);
-
         for (final box in boxes) {
           final screenX = isRTL
               ? offset.dx +
