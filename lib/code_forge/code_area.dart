@@ -675,8 +675,6 @@ class _CodeForgeState extends State<CodeForge> with TickerProviderStateMixin {
 
     _controller.requestImeReset = _resetImeConnection;
 
-    Future.microtask(CustomIcons.loadAllCustomFonts);
-
     if (_filePath == null &&
         _fileUrl == null &&
         _fileUri == null &&

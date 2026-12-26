@@ -1258,35 +1258,49 @@ Map<CompletionItemType, Icon> completionItemIcons = {
 };
 
 class CustomIcons {
-  static const IconData method = IconData(0xe900, fontFamily: 'Method');
-  static const IconData variable = IconData(0xe900, fontFamily: 'Variable');
-  static const IconData class_ = IconData(0xe900, fontFamily: 'Class');
-  static const IconData struct = IconData(0x900, fontFamily: 'Struct');
-  static const IconData event = IconData(0x900, fontFamily: 'Event');
-  static const IconData operator = IconData(0x900, fontFamily: 'Operator');
-  static const IconData interface = IconData(0x900, fontFamily: 'Interface');
-  static const IconData field = IconData(0x900, fontFamily: 'Field');
+  static const IconData method = IconData(
+    0xe900,
+    fontFamily: 'Method',
+    fontPackage: 'code_forge',
+  );
+  static const IconData variable = IconData(
+    0xe900,
+    fontFamily: 'Variable',
+    fontPackage: 'code_forge',
+  );
+  static const IconData class_ = IconData(
+    0xe900,
+    fontFamily: 'Class',
+    fontPackage: 'code_forge',
+  );
+  static const IconData struct = IconData(
+    0xe900,
+    fontFamily: 'Struct',
+    fontPackage: 'code_forge',
+  );
+  static const IconData event = IconData(
+    0xe900,
+    fontFamily: 'Event',
+    fontPackage: 'code_forge',
+  );
+  static const IconData operator = IconData(
+    0xe900,
+    fontFamily: 'Operator',
+    fontPackage: 'code_forge',
+  );
+  static const IconData interface = IconData(
+    0xe900,
+    fontFamily: 'Interface',
+    fontPackage: 'code_forge',
+  );
+  static const IconData field = IconData(
+    0xe900,
+    fontFamily: 'Field',
+    fontPackage: 'code_forge',
+  );
 
-  /// Loads all custom icon fonts for the code_forge package.
-  /// Package fonts declared in `pubspec.yaml` are loaded by Flutter. This
-  /// method remains as an async compatibility hook for existing callers.
-  static Future<void> loadAllCustomFonts() async {
-    final fonts = <String, String>{
-      'Method': 'assets/icons/method.ttf',
-      'Variable': 'assets/icons/variable.ttf',
-      'Class': 'assets/icons/class.ttf',
-      'Struct': 'assets/icons/struct.ttf',
-      'Event': 'assets/icons/event.ttf',
-      'Operator': 'assets/icons/operator.ttf',
-      'Interface': 'assets/icons/interface.ttf',
-      'Field': 'assets/icons/field.ttf',
-    };
-    for (final entry in fonts.entries) {
-      final loader = FontLoader(entry.key);
-      loader.addFont(rootBundle.load('packages/code_forge/${entry.value}'));
-      await loader.load();
-    }
-  }
+  /// Compatibility hook: package fonts are now resolved via `fontPackage`.
+  static Future<void> loadAllCustomFonts() async {}
 }
 
 /// Defines the capabilities of the LSP (Language Server Protocol) client.
